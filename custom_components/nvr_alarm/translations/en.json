@@ -1,0 +1,33 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to the NVR",
+        "description": "Use an ONVIF user created on the NVR itself, not on the cameras.",
+        "data": {
+          "host": "IP address",
+          "port": "ONVIF port",
+          "username": "Username",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "The NVR rejected the login",
+        "description": "Enter the NVR's ONVIF user again.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The NVR can't be reached. Check the IP address and port.",
+      "invalid_auth": "Invalid username or password.",
+      "sin_grabaciones": "The NVR answers, but this user can't see any recordings.",
+      "unknown": "The NVR did not answer as expected."
+    },
+    "abort": {
+      "reauth_successful": "Access updated."
+    }
+  }
+}

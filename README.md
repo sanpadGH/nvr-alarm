@@ -1,0 +1,23 @@
+# NVR Alarm
+
+Integración de Home Assistant para ver las grabaciones de un NVR compatible con ONVIF Profile G.
+
+- Lista de detecciones (personas, animales y vehículos) agrupadas por cámara.
+- Al abrir una, muestra la grabación de ese momento y el directo.
+- Solo lee del NVR. No guarda vídeo en Home Assistant.
+
+## Instalación
+
+1. Ajustes → Marketplace → añadir desde enlace: `sanpadGH/nvr-alarm`, tipo Integración.
+2. Instalar y reiniciar Home Assistant.
+3. Ajustes → Dispositivos y servicios → Añadir integración → NVR Alarm.
+
+## Requisitos
+
+- Un usuario ONVIF en el NVR con acceso a las grabaciones.
+- Vídeo en H.264 o H.265.
+- Sensores de detección llamados `binary_sensor.cam_<nombre>_person_detection`, `_pet_detection` o `_vehicle_detection` (o `doorbell` en lugar de `cam_<nombre>`), y una cámara en directo `camera.cam_<nombre>`. La última palabra del nombre debe coincidir con la cámara en el NVR.
+
+## Enlace directo
+
+`/nvr-alarm?camara=cam_<nombre>&momento=<hora unix>` abre ese momento. Sirve como `url` de una notificación.
