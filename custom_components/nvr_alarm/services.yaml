@@ -1,0 +1,15 @@
+guardar_clip:
+  fields:
+    camara:
+      required: true
+      example: cam_norte
+      selector:
+        text:
+    momento:
+      required: true
+      example: 1798000000
+      selector:
+        number:
+          min: 1
+          max: 99999999999
+          mode: box

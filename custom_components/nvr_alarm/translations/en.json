@@ -29,5 +29,34 @@
     "abort": {
       "reauth_successful": "Access updated."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Alarm log",
+        "data": {
+          "alarma": "Alarm sensor"
+        },
+        "data_description": {
+          "alarma": "Turns on when the alarm goes off and off when it ends. Used to store the path of each alarm."
+        }
+      }
+    }
+  },
+  "services": {
+    "guardar_clip": {
+      "name": "Save clip",
+      "description": "Downloads the recording of a moment from the NVR and saves it in the media folder. Clips are deleted after 7 days.",
+      "fields": {
+        "camara": {
+          "name": "Camera",
+          "description": "For example, cam_north."
+        },
+        "momento": {
+          "name": "Moment",
+          "description": "Unix time, in seconds."
+        }
+      }
+    }
   }
 }

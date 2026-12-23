@@ -14,6 +14,7 @@ import re
 import socket
 import struct
 import time
+import unicodedata
 import urllib.error
 from urllib.parse import urljoin, urlparse
 import urllib.request
@@ -28,6 +29,15 @@ WSS = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-"
 NTP_1970 = 2208988800
 ESPERA = 10
 ESPERA_VIDEO = 2
+
+
+# Palabras que no distinguen una camara de otra
+GENERICAS = {"cam", "camara", "camera", "main", "sub", "indoor", "outdoor", ""}
+
+
+def _palabras(nombre: str) -> set[str]:
+    plano = unicodedata.normalize("NFKD", nombre.lower()).encode("ascii", "ignore").decode()
+    return set(re.split(r"[^a-z0-9]+", plano)) - GENERICAS
 
 
 class ErrorNvr(Exception):
@@ -146,10 +156,12 @@ class Nvr:
         """Grabacion de una camara de HA: cam_norte -> la que se llama "... Norte"."""
         if time.monotonic() - self._lista[0] > 600 or not self._lista[1]:
             self._lista = (time.monotonic(), self.grabaciones())
-        palabra = camara.lower().rsplit("_", 1)[-1]
-        for nombre, ident in self._lista[1].items():
-            if palabra in nombre.lower().split():
-                return ident
+        pedidas = _palabras(camara)
+        mejor = max(
+            self._lista[1].items(), key=lambda x: len(pedidas & _palabras(x[0])), default=None
+        )
+        if mejor and pedidas & _palabras(mejor[0]):
+            return mejor[1]
         raise SinCamara(f"no hay grabaciones de '{camara}'")
 
     def uri(self, grabacion: str) -> str:

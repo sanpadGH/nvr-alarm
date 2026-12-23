@@ -10,7 +10,7 @@ import threading
 import time
 
 from .const import CADUCIDAD, MARGEN, MAX_CLIPS, SEGUNDOS_ANTES, SEGUNDOS_DESPUES
-from .mp4 import RELOJ, cabecera, completo, fragmento
+from .mp4 import RELOJ, cabecera, completo, fichero, fragmento
 from .nvr import ErrorNvr, ErrorPermiso, Nvr
 
 _LOGGER = logging.getLogger(__name__)
@@ -19,13 +19,16 @@ _LOGGER = logging.getLogger(__name__)
 class Clip:
     """Un clip que se va rellenando desde un hilo."""
 
-    def __init__(self, nvr: Nvr, camara: str, momento: float) -> None:
+    def __init__(self, nvr: Nvr, camara: str, momento: float, guarda: bool = False) -> None:
         self.nvr, self.camara, self.momento = nvr, camara, momento
         self.token = secrets.token_urlsafe(24)
         self.creado = time.monotonic()
         self.inicio: bytes | None = None
         self.segmentos: list[tuple[float, bytes]] = []
         self.objetivo = 2
+        self.guarda = guarda  # conserva los fotogramas para hacer un MP4
+        self._todo: list[tuple[int, bool, bytes]] = []
+        self._ps: dict[int, bytes] = {}
         self.terminado = False
         self.cancelado = False
         self.error: str | None = None
@@ -50,7 +53,7 @@ class Clip:
         ident = self.nvr.busca(self.camara)
         desde = float(math.floor(self.momento - SEGUNDOS_ANTES))
         hasta = desde + SEGUNDOS_ANTES + SEGUNDOS_DESPUES
-        ps: dict[int, bytes] = {}
+        ps = self._ps
         grupo: list[tuple[int, bool, bytes]] = []
         pendiente: tuple[float, bool, bytes] | None = None
         base = 0
@@ -70,6 +73,8 @@ class Clip:
                     self.objetivo = max(2, math.ceil(dur / RELOJ) + 1)
                 self.segmentos.append((dur / RELOJ, datos))
                 self.cambio.notify_all()
+            if self.guarda:
+                self._todo += grupo
             base += dur
             grupo = []
 
@@ -122,6 +127,13 @@ class Clip:
         with self.cambio:
             self.cambio.wait_for(lambda: len(self.segmentos) > n or self.terminado, segundos)
         return len(self.segmentos) > n
+
+    def mp4(self) -> bytes:
+        """Lo baja entero y lo devuelve como MP4. Bloqueante, con guarda=True."""
+        self.baja()
+        if self.error or not self._todo:
+            raise ErrorNvr(self.error or "no hay video grabado a esa hora")
+        return fichero(self._ps, self._todo)
 
     def lista(self) -> str:
         """Lista HLS con lo que haya hasta ahora."""

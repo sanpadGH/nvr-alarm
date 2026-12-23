@@ -7,11 +7,17 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
-from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
+from homeassistant.core import callback
+from homeassistant.helpers.selector import EntitySelector, EntitySelectorConfig, TextSelector, TextSelectorConfig, TextSelectorType
 
-from .const import DOMAIN, PUERTO_ONVIF
+from .const import CONF_ALARMA, DOMAIN, PUERTO_ONVIF
 from .nvr import ErrorConexion, ErrorNvr, ErrorPermiso, Nvr
 
 CLAVE = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
@@ -22,6 +28,12 @@ class FlujoNvrAlarm(ConfigFlow, domain=DOMAIN):
     """Pide IP, usuario y contrasena, y comprueba que se ven las grabaciones."""
 
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        """Opciones."""
+        return Opciones()
 
     async def _prueba(self, datos: Mapping[str, Any]) -> dict[str, str]:
         nvr = Nvr(
@@ -69,4 +81,20 @@ class FlujoNvrAlarm(ConfigFlow, domain=DOMAIN):
                 return self.async_update_reload_and_abort(entrada, data_updates=user_input)
         return self.async_show_form(
             step_id="reauth_confirm", data_schema=vol.Schema(ACCESO), errors=errores
+        )
+
+
+class Opciones(OptionsFlow):
+    """Que sensor dice que ha saltado la alarma."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Unica pantalla."""
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        esquema = vol.Schema(
+            {vol.Optional(CONF_ALARMA): EntitySelector(EntitySelectorConfig(domain="binary_sensor"))}
+        )
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(esquema, self.config_entry.options),
         )

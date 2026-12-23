@@ -4,12 +4,20 @@
       "user": {
         "title": "Conectar con el NVR",
         "description": "Usa un usuario ONVIF creado en el propio NVR, no en las cámaras. Basta el rol Usuario.",
-        "data": {"host": "Dirección IP", "port": "Puerto ONVIF", "username": "Usuario", "password": "Contraseña"}
+        "data": {
+          "host": "Dirección IP",
+          "port": "Puerto ONVIF",
+          "username": "Usuario",
+          "password": "Contraseña"
+        }
       },
       "reauth_confirm": {
         "title": "El NVR ha rechazado el acceso",
         "description": "Escribe de nuevo el usuario ONVIF del NVR.",
-        "data": {"username": "Usuario", "password": "Contraseña"}
+        "data": {
+          "username": "Usuario",
+          "password": "Contraseña"
+        }
       }
     },
     "error": {
@@ -18,6 +26,37 @@
       "sin_grabaciones": "El NVR responde, pero este usuario no ve ninguna grabación.",
       "unknown": "El NVR no ha respondido como se esperaba."
     },
-    "abort": {"reauth_successful": "Acceso actualizado."}
+    "abort": {
+      "reauth_successful": "Acceso actualizado."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Registro de alarmas",
+        "data": {
+          "alarma": "Sensor de alarma"
+        },
+        "data_description": {
+          "alarma": "Se enciende al saltar la alarma y se apaga al terminar. Con él se guarda el recorrido de cada alarma."
+        }
+      }
+    }
+  },
+  "services": {
+    "guardar_clip": {
+      "name": "Guardar clip",
+      "description": "Baja del NVR la grabación de un momento y la guarda en la carpeta de medios. Los clips se borran a los 7 días.",
+      "fields": {
+        "camara": {
+          "name": "Cámara",
+          "description": "Por ejemplo, cam_norte."
+        },
+        "momento": {
+          "name": "Momento",
+          "description": "Hora unix, en segundos."
+        }
+      }
+    }
   }
 }

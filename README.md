@@ -4,7 +4,9 @@ Integración de Home Assistant para ver las grabaciones de un NVR compatible con
 
 - Lista de detecciones (personas, animales y vehículos) agrupadas por cámara.
 - Al abrir una, muestra la grabación de ese momento y el directo.
-- Solo lee del NVR. No guarda vídeo en Home Assistant.
+- Pantalla de alarma: botones fijos, clip de la primera detección, cámaras y recorrido.
+- Registro de las últimas 50 alarmas, aparte del historial de Home Assistant.
+- Solo lee del NVR. No guarda vídeo en Home Assistant, salvo los clips que pidas con `nvr_alarm.guardar_clip`, que se borran a los 7 días al guardar otro.
 
 ## Instalación
 
@@ -21,3 +23,10 @@ Integración de Home Assistant para ver las grabaciones de un NVR compatible con
 ## Enlace directo
 
 `/nvr-alarm?camara=cam_<nombre>&momento=<hora unix>` abre ese momento. Sirve como `url` de una notificación.
+
+`/nvr-alarm?alarma=<hora unix>&camara=cam_<nombre>` abre la pantalla de alarma.
+
+## Alarmas
+
+- En las opciones de la integración, elige el sensor que se enciende al saltar la alarma.
+- El botón «Parar altavoces» lanza el evento `nvr_alarm_silenciar`. Una automatización tuya tiene que escucharlo.

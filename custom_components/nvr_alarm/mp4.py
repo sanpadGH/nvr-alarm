@@ -134,39 +134,65 @@ def completo(ps: dict[int, bytes]) -> bool:
     return {32, 33, 34} <= set(ps) or {7, 8} <= set(ps)
 
 
-def cabecera(ps: dict[int, bytes]) -> bytes:
-    """Segmento inicial. ps = {32: VPS, 33: SPS, 34: PPS} o {7: SPS, 8: PPS}."""
+def _muestra(ps: dict[int, bytes]) -> tuple[int, int, bytes]:
     ancho, alto, tipo, conf = _hevc(ps) if 33 in ps else _avc(ps)
-    muestra = _caja(
+    return ancho, alto, _caja(
         tipo, bytes(6), struct.pack("!H", 1), bytes(16),
         struct.pack("!HHIIIH", ancho, alto, 0x480000, 0x480000, 0, 1),
         bytes(32), struct.pack("!Hh", 24, -1), conf,
     )
+
+
+def _moov(ancho: int, alto: int, total: int, stbl: bytes, extra: bytes = b"") -> bytes:
     matriz = _u(0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000)
-    stbl = _caja(
-        b"stbl", _caja(b"stsd", _u(0, 1), muestra), _caja(b"stts", _u(0, 0)),
-        _caja(b"stsc", _u(0, 0)), _caja(b"stsz", _u(0, 0, 0)), _caja(b"stco", _u(0, 0)),
-    )
     minf = _caja(
         b"minf", _caja(b"vmhd", _u(1), bytes(8)),
         _caja(b"dinf", _caja(b"dref", _u(0, 1), _caja(b"url ", _u(1)))), stbl,
     )
     mdia = _caja(
-        b"mdia", _caja(b"mdhd", _u(0, 0, 0, RELOJ, 0), struct.pack("!HH", 0x55C4, 0)),
+        b"mdia", _caja(b"mdhd", _u(0, 0, 0, RELOJ, total), struct.pack("!HH", 0x55C4, 0)),
         _caja(b"hdlr", _u(0, 0), b"vide", bytes(12), b"video\0"), minf,
     )
     trak = _caja(
         b"trak",
-        _caja(b"tkhd", _u(3, 0, 0, 1, 0, 0), bytes(16), matriz, _u(ancho << 16, alto << 16)),
+        _caja(b"tkhd", _u(3, 0, 0, 1, 0, total), bytes(16), matriz, _u(ancho << 16, alto << 16)),
         mdia,
     )
-    moov = _caja(
-        b"moov",
-        _caja(b"mvhd", _u(0, 0, 0, RELOJ, 0, 0x10000), struct.pack("!H", 0x100), bytes(10),
-              matriz, bytes(24), _u(2)),
-        trak, _caja(b"mvex", _caja(b"trex", _u(0, 1, 1, 0, 0, 0))),
+    mvhd = _caja(b"mvhd", _u(0, 0, 0, RELOJ, total, 0x10000), struct.pack("!H", 0x100), bytes(10),
+                 matriz, bytes(24), _u(2))
+    return _caja(b"moov", mvhd, trak, extra)
+
+
+def fichero(ps: dict[int, bytes], fotos: list[tuple[int, bool, bytes]]) -> bytes:
+    """MP4 corriente, para guardar o adjuntar. fotos = [(duracion, es_clave, datos)]."""
+    ancho, alto, muestra = _muestra(ps)
+    claves = [i + 1 for i, f in enumerate(fotos) if f[1]]
+    total = sum(f[0] for f in fotos)
+
+    def moov(inicio: int) -> bytes:
+        return _moov(ancho, alto, total, _caja(
+            b"stbl", _caja(b"stsd", _u(0, 1), muestra),
+            _caja(b"stts", _u(0, len(fotos)), *[_u(1, f[0]) for f in fotos]),
+            _caja(b"stss", _u(0, len(claves), *claves)),
+            _caja(b"stsc", _u(0, 1, 1, len(fotos), 1)),
+            _caja(b"stsz", _u(0, 0, len(fotos), *[len(f[2]) for f in fotos])),
+            _caja(b"stco", _u(0, 1, inicio)),
+        ))
+
+    ftyp = _caja(b"ftyp", b"isom", _u(512), b"isomiso2mp41")
+    inicio = len(ftyp) + len(moov(0)) + 8
+    return ftyp + moov(inicio) + _caja(b"mdat", *[f[2] for f in fotos])
+
+
+def cabecera(ps: dict[int, bytes]) -> bytes:
+    """Segmento inicial. ps = {32: VPS, 33: SPS, 34: PPS} o {7: SPS, 8: PPS}."""
+    ancho, alto, muestra = _muestra(ps)
+    stbl = _caja(
+        b"stbl", _caja(b"stsd", _u(0, 1), muestra), _caja(b"stts", _u(0, 0)),
+        _caja(b"stsc", _u(0, 0)), _caja(b"stsz", _u(0, 0, 0)), _caja(b"stco", _u(0, 0)),
     )
-    return _caja(b"ftyp", b"iso6", _u(1), b"iso6isommp41") + moov
+    mvex = _caja(b"mvex", _caja(b"trex", _u(0, 1, 1, 0, 0, 0)))
+    return _caja(b"ftyp", b"iso6", _u(1), b"iso6isommp41") + _moov(ancho, alto, 0, stbl, mvex)
 
 
 def fragmento(numero: int, inicio: int, fotos: list[tuple[int, bool, bytes]]) -> bytes:
